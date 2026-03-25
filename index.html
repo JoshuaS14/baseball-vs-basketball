@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sports Detector AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #121212; color: white; display: flex; justify-content: center; padding: 20px; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 10px; width: 100%; max-width: 400px; text-align: center; border: 1px solid #333; }
+        .upload-btn { background: #3b82f6; color: white; padding: 10px 20px; border-radius: 5px; cursor: pointer; display: inline-block; margin: 10px 0; }
+        #image-preview { max-width: 100%; margin-top: 15px; border-radius: 5px; display: none; border: 2px solid #3b82f6; }
+        #status { color: #888; font-size: 0.8rem; margin-bottom: 10px; }
+        #result { font-size: 1.5rem; margin-top: 15px; font-weight: bold; color: #10b981; }
+    </style>
+</head>
+<body>
+
+
+<div class="card">
+    <h2>Athlete Detector</h2>
+    <div id="status">Status: Initializing AI...</div>
+   
+    <label class="upload-btn">
+        Upload Image
+        <input type="file" id="file-upload" accept="image/*" style="display:none">
+    </label>
+
+
+    <center><img id="image-preview" src=""></center>
+    <div id="result">---</div>
+</div>
+
+
+<script>
+    // 1. YOUR LINK GOES HERE (Make sure it has the / at the end!)
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/xfKfl-Gt1/";
+
+
+    let model;
+
+
+    // Load the model immediately
+    async function loadModel() {
+        try {
+            const statusLabel = document.getElementById("status");
+            model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+            statusLabel.innerText = "Status: AI is Ready!";
+            statusLabel.style.color = "#10b981";
+        } catch (e) {
+            document.getElementById("status").innerText = "Error: Check your Model URL or Internet Connection.";
+            document.getElementById("status").style.color = "#ef4444";
+            console.error(e);
+        }
+    }
+
+
+    document.getElementById('file-upload').addEventListener('change', function(e) {
+        const reader = new FileReader();
+        reader.onload = function() {
+            const img = document.getElementById('image-preview');
+            img.src = reader.result;
+            img.style.display = "block";
+            // Wait a split second for image to render then predict
+            setTimeout(predict, 200);
+        }
+        reader.readAsDataURL(e.target.files[0]);
+    });
+
+
+    async function predict() {
+        if (!model) return;
+        const img = document.getElementById('image-preview');
+        const prediction = await model.predict(img);
+       
+        prediction.sort((a, b) => b.probability - a.probability);
+        document.getElementById("result").innerText =
+            `${prediction[0].className} (${(prediction[0].probability * 100).toFixed(0)}%)`;
+    }
+
+
+    loadModel();
+</script>
+
+
+</body>
+</html>
